@@ -2,7 +2,7 @@
 FROM alpine:latest
 
 # Install OpenSSH server
-RUN apk update && apk add openssh
+RUN apk update && apk add --no-cache openssh
 
 # Set root password (change 'rootpassword' to a strong password)
 RUN echo 'root:bob' | chpasswd
