@@ -30,4 +30,6 @@ EXPOSE 2222
 
 COPY --chown=app:app --chmod=755 entrypoint.sh /home/app/entrypoint.sh
 
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD nc -z 127.0.0.1 2222 || exit 1
+
 CMD ["/home/app/entrypoint.sh"]
