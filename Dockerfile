@@ -4,14 +4,30 @@ FROM alpine:3.24.2
 # Install OpenSSH server and apply security patches
 RUN apk update && apk upgrade --no-cache && apk add --no-cache openssh
 
-# Set root password (change 'rootpassword' to a strong password)
-RUN echo 'root:bob' | chpasswd
+# Unprivileged login user. The password field is "*" (unlocked, no password):
+# a non-root sshd cannot read /etc/shadow, so authentication is public-key only.
+RUN adduser -D -s /bin/sh app \
+    && sed -i 's/^app:!/app:*/' /etc/shadow \
+    && mkdir -p /home/app/.ssh /home/app/sshd \
+    && printf '%s\n' \
+        'Port 2222' \
+        'HostKey /home/app/sshd/ssh_host_ed25519_key' \
+        'PidFile /home/app/sshd/sshd.pid' \
+        'AuthorizedKeysFile /home/app/.ssh/authorized_keys' \
+        'PasswordAuthentication no' \
+        'KbdInteractiveAuthentication no' \
+        'PubkeyAuthentication yes' \
+        'PermitRootLogin no' \
+        > /home/app/sshd/sshd_config \
+    && chmod 700 /home/app/.ssh \
+    && chown -R app:app /home/app
 
-# Allow root login via SSH
-RUN sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+USER app
+WORKDIR /home/app
 
-# Expose SSH port
-EXPOSE 22
+# Unprivileged SSH port
+EXPOSE 2222
 
-# Start SSH service
-CMD ["/usr/sbin/sshd", "-D"]
+COPY --chown=app:app --chmod=755 entrypoint.sh /home/app/entrypoint.sh
+
+CMD ["/home/app/entrypoint.sh"]
