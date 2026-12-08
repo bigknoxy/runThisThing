@@ -1,5 +1,5 @@
 # Use a specific Alpine version for reproducibility
-FROM alpine:3.24.2
+FROM alpine:3.25.0
 
 # Install OpenSSH server and apply security patches
 RUN apk update && apk upgrade --no-cache && apk add --no-cache openssh
